@@ -1,0 +1,32 @@
+# Laravel & PHP
+backend/vendor/
+backend/storage/
+backend/.env
+backend/.phpunit.result.cache
+backend/public/storage
+
+# Node & Bun (Nuxt.js)
+frontend/node_modules/
+frontend/.nuxt/
+frontend/.output/
+frontend/dist/
+frontend/.env
+frontend/.bunfig.toml
+
+# Docker volumes & logs
+*.log
+docker/*.log
+.env
+.env.*
+.envrc
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Editor/IDE
+.vscode/
+.idea/
+
+# Git Submodule Metadata (don't ignore submodules themselves)
+.gitmodules

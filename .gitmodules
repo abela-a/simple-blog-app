@@ -1,0 +1,7 @@
+[submodule "backend"]
+    path = backend
+    url = https://github.com/abela-a/simple-blog-backend.git
+
+[submodule "frontend"]
+    path = frontend
+    url = https://github.com/abela-a/simple-blog-frontend.git
