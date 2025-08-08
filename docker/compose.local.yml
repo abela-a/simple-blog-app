@@ -12,6 +12,8 @@ services:
             POSTGRES_PASSWORD: ${DB_PASSWORD:-simple_blog_password}
         volumes:
             - postgres_data:/var/lib/postgresql/data
+        ports:
+            - "${DB_PORT:-5432}:5432"
 
     redis:
         image: redis:7-alpine
@@ -20,6 +22,8 @@ services:
             - .env
         volumes:
             - redis_data:/data
+        ports:
+            - "${REDIS_PORT:-6379}:6379"
 
     backend:
         build:
@@ -40,13 +44,9 @@ services:
             - APP_ENV=local
             - APP_DEBUG=true
             - LOG_LEVEL=debug
-        command: >
-            sh -c "
-              # Ensure composer dependencies are installed
-              composer install --optimize-autoloader &&
-              # Run the original entrypoint
-              /usr/local/bin/entrypoint.sh php-fpm
-            "
+        ports:
+            - "${BACKEND_PORT:-9000}:9000"
+        # Uses Dockerfile's ENTRYPOINT and CMD
 
     frontend:
         build:
@@ -70,13 +70,7 @@ services:
             - WATCHPACK_POLLING=true
         ports:
             - "${FRONTEND_PORT:-3000}:3000"
-        command: >
-            sh -c "
-              # Ensure dependencies are installed
-              npm ci --legacy-peer-deps &&
-              # Start development server with hot reload
-              npm run dev -- --host 0.0.0.0 --port 3000
-            "
+        # Uses Dockerfile's CMD (npm run dev)
 
     nginx:
         image: nginx:alpine
