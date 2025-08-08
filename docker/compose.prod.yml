@@ -1,0 +1,94 @@
+name: simple-blog
+
+services:
+    db:
+        image: postgres:16
+        container_name: simple-blog-db
+        env_file:
+            - .env
+        environment:
+            POSTGRES_DB: ${DB_NAME:-simple_blog}
+            POSTGRES_USER: ${DB_USER:-simple_blog_user}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-simple_blog_password}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        # No ports exposed - only accessible internally
+
+    redis:
+        image: redis:7-alpine
+        container_name: simple-blog-redis
+        env_file:
+            - .env
+        volumes:
+            - redis_data:/data
+        # No ports exposed - only accessible internally
+
+    backend:
+        build:
+            context: ../backend
+            dockerfile: docker/Dockerfile
+        container_name: simple-blog-backend
+        env_file:
+            - ../backend/.env
+            - .env
+        volumes:
+            - ../backend:/var/www/html
+            - /var/www/html/vendor
+            - ./php.ini:/usr/local/etc/php/conf.d/custom.ini
+        depends_on:
+            - db
+            - redis
+        environment:
+            - APP_ENV=production
+            - APP_DEBUG=false
+            - LOG_LEVEL=error
+        # No ports exposed - only accessible via nginx
+        # Uses Dockerfile's ENTRYPOINT and CMD
+
+    frontend:
+        build:
+            context: ../frontend
+            dockerfile: Dockerfile
+        container_name: simple-blog-frontend
+        env_file:
+            - ../frontend/.env
+            - .env
+        environment:
+            - NODE_ENV=production
+            - NUXT_HOST=0.0.0.0
+            - NUXT_PORT=3000
+            # API configuration for internal container communication
+            - API_BASE_URL=http://nginx/frontend-api
+            - DOCS_BASE_URL=http://nginx/frontend-api
+        # No ports exposed - only accessible via nginx
+        volumes:
+            - frontend_dist:/app/.output
+        command:
+            [
+                "sh",
+                "-c",
+                "npm ci --legacy-peer-deps && npm run build && npm run start",
+            ]
+
+    nginx:
+        image: nginx:alpine
+        container_name: simple-blog-nginx
+        env_file:
+            - .env
+        ports:
+            # Only nginx is exposed to the outside world
+            - "${APP_PORT:-80}:80"
+            - "${APP_HTTPS_PORT:-443}:443"
+        volumes:
+            - ../nginx/prod.conf:/etc/nginx/conf.d/default.conf
+            - ../backend/public:/var/www/html/public
+            - frontend_dist:/usr/share/nginx/html
+        depends_on:
+            - frontend
+            - backend
+        restart: unless-stopped
+
+volumes:
+    postgres_data:
+    redis_data:
+    frontend_dist:
